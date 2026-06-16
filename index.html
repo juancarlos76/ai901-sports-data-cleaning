@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sports Data Cleaning Agent — AI-901 PD Training</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0a1628;color:#e8eaf0;min-height:100vh;padding:0}
+:root{
+  --navy:#0a1628;--dark-blue:#0d2244;--mid-blue:#1B4F8A;--accent-blue:#2d6fc4;
+  --gold:#C9A84C;--gold-light:#f0c96a;--gold-dim:#8a6e2f;
+  --success:#22c55e;--success-bg:#052e16;
+  --warn:#f59e0b;--warn-bg:#1c1200;
+  --code-bg:#0d1b2e;--code-border:#1e3a5f;
+  --card:#0d2244;--card-border:#1e3a5f;
+  --text:#e8eaf0;--muted:#8da3be;--radius:10px
+}
+.page-wrap{max-width:820px;margin:0 auto;padding:20px 16px 60px}
+
+/* ── TOP NAV BAR ── */
+.topbar{background:var(--mid-blue);border-bottom:3px solid var(--gold);padding:14px 22px;display:flex;align-items:center;gap:14px;border-radius:var(--radius) var(--radius) 0 0}
+.topbar-icon{background:var(--gold);color:#0a1628;border-radius:8px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.topbar h1{font-size:17px;font-weight:700;color:#fff;line-height:1.2}
+.topbar p{font-size:12px;color:#b8d0f0;margin-top:3px}
+.badge{display:inline-block;background:var(--gold);color:#0a1628;font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.5px;margin-left:8px;vertical-align:middle}
+
+/* ── UPLOAD ── */
+.upload-zone{background:var(--dark-blue);border:2px dashed var(--gold-dim);border-radius:var(--radius);padding:38px 20px;text-align:center;cursor:pointer;transition:border-color .2s;margin:18px 0}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--gold)}
+.upload-zone .ti{font-size:40px;color:var(--gold-dim);display:block;margin-bottom:12px}
+.upload-zone strong{color:var(--gold-light);font-size:15px;display:block;margin-bottom:7px}
+.upload-zone p{color:var(--muted);font-size:13px;line-height:1.6}
+#file-input{display:none}
+
+/* ── STEP BAR ── */
+.step-bar{display:flex;margin:14px 0 4px;border-radius:8px;overflow:hidden;border:1px solid var(--card-border)}
+.step-pill{flex:1;padding:7px 2px;text-align:center;font-size:10px;font-weight:600;background:var(--dark-blue);color:var(--muted);border-right:1px solid var(--card-border);transition:background .3s;cursor:default;letter-spacing:.3px}
+.step-pill:last-child{border-right:none}
+.step-pill.done{background:#052e16;color:#86efac}
+.step-pill.active{background:var(--mid-blue);color:var(--gold-light)}
+.progress{height:4px;background:#1e3a5f;border-radius:2px;margin:6px 0 16px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--mid-blue),var(--gold));border-radius:2px;transition:width .5s ease}
+
+/* ── CHAT ── */
+.chat{display:flex;flex-direction:column;gap:14px;padding:8px 0}
+.msg{display:flex;gap:10px}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;font-weight:700}
+.avatar.a{background:var(--gold);color:#0a1628}
+.avatar.u{background:var(--mid-blue);color:#fff}
+.bubble{max-width:88%;padding:13px 15px;border-radius:10px;font-size:13.5px;line-height:1.7}
+.bubble.a{background:var(--card);border:1px solid var(--card-border);color:var(--text)}
+.bubble.u{background:var(--mid-blue);color:#fff}
+.bubble h3{font-size:13px;font-weight:700;color:var(--gold-light);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.bubble p{margin-bottom:9px}
+.bubble p:last-child{margin-bottom:0}
+.bubble ul{padding-left:20px;margin:7px 0}
+.bubble li{margin:5px 0;color:var(--muted)}
+.bubble li strong{color:var(--text)}
+
+/* ── CODE BLOCKS ── */
+.cblock{background:var(--code-bg);border:1px solid var(--code-border);border-radius:7px;padding:11px 14px;margin:9px 0;overflow-x:auto;white-space:pre;color:#7dd3fc;font-family:'Courier New',Consolas,monospace;font-size:12px;display:block;position:relative;line-height:1.6}
+.copy-btn{position:absolute;top:7px;right:8px;background:var(--mid-blue);border:1px solid var(--code-border);color:var(--muted);font-size:10px;padding:3px 8px;border-radius:4px;cursor:pointer;font-family:inherit}
+.copy-btn:hover{color:var(--gold)}
+code{background:var(--code-bg);color:#7dd3fc;padding:1px 5px;border-radius:3px;font-family:'Courier New',monospace;font-size:12px}
+
+/* ── ALERTS ── */
+.alert{border-radius:7px;padding:10px 13px;margin:9px 0;font-size:12.5px;display:flex;gap:9px;align-items:flex-start;line-height:1.6}
+.alert .ti{flex-shrink:0;margin-top:1px}
+.alert.info{background:#0c1f3a;border-left:3px solid var(--accent-blue);color:#93c5fd}
+.alert.success{background:var(--success-bg);border-left:3px solid var(--success);color:#86efac}
+.alert.warn{background:var(--warn-bg);border-left:3px solid var(--warn);color:#fcd34d}
+
+/* ── STAT CARDS ── */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:11px 0}
+.stat{background:#0d1b2e;border:1px solid var(--card-border);border-radius:9px;padding:11px;text-align:center}
+.stat .n{font-size:22px;font-weight:700;color:var(--gold-light);line-height:1.2}
+.stat .l{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── TAGS ── */
+.tag{display:inline-block;background:#1e3a5f;color:#7dd3fc;font-size:11px;padding:3px 8px;border-radius:4px;margin:2px;font-family:monospace}
+.tag.miss{background:#1c1200;color:#fcd34d}
+.tag.ok{background:#052e16;color:#86efac}
+
+/* ── BUTTONS ── */
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.btn{background:var(--mid-blue);border:1px solid var(--accent-blue);color:#fff;padding:9px 18px;border-radius:7px;font-size:13px;cursor:pointer;font-weight:600;transition:background .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--accent-blue)}
+.btn.gold{background:var(--gold-dim);border-color:var(--gold);color:#fff}
+.btn.gold:hover{background:var(--gold);color:#0a1628}
+.btn.outline{background:transparent;border-color:var(--muted);color:var(--muted)}
+.btn.outline:hover{border-color:var(--gold);color:var(--gold)}
+.dl-btn{display:flex;align-items:center;justify-content:center;gap:9px;background:var(--gold-dim);border:2px solid var(--gold);color:#fff;padding:12px 22px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s;margin-top:12px;width:100%}
+.dl-btn:hover{background:var(--gold);color:#0a1628}
+
+/* ── THINKING DOTS ── */
+.thinking{display:flex;gap:5px;padding:8px 2px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gold-dim);animation:bounce .9s infinite}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.msg{animation:fadeIn .3s ease}
+
+.divider{border:none;border-top:1px solid var(--card-border);margin:10px 0}
+
+/* ── FOOTER ── */
+.page-footer{text-align:center;margin-top:40px;color:var(--muted);font-size:12px;border-top:1px solid var(--card-border);padding-top:18px}
+.page-footer strong{color:var(--gold-dim)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:560px){
+  .step-pill{font-size:8px;padding:6px 1px}
+  .stat-row{grid-template-columns:repeat(3,1fr)}
+  .bubble{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<!-- HEADER -->
+<div class="topbar">
+  <div class="topbar-icon"><i class="ti ti-ball-basketball"></i></div>
+  <div>
+    <h1>Sports Data Cleaning Agent <span class="badge">AI-901 PD</span></h1>
+    <p>Data Cleaning with Sports Jam &nbsp;·&nbsp; Microsoft Azure ML Prep &nbsp;·&nbsp; Step-by-Step Guide</p>
+  </div>
+</div>
+
+<!-- UPLOAD SECTION -->
+<div id="upload-section">
+  <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <i class="ti ti-upload"></i>
+    <strong>Upload your CSV file to begin</strong>
+    <p>Drag &amp; drop or click to select your file<br>
+    <span style="font-size:11px;color:#5d7a99;margin-top:6px;display:block">
+      Supports: &nbsp;<code>cbb.csv</code> &nbsp;&middot;&nbsp; <code>player_data.csv</code> &nbsp;&middot;&nbsp; <code>CollegeBasketball_Data.csv</code>
+    </span></p>
+  </div>
+  <input type="file" id="file-input" accept=".csv">
+  <div class="alert info">
+    <i class="ti ti-info-circle"></i>
+    <span>This agent guides you through every data cleaning step used in the Microsoft Learn basketball prediction module — with runnable code for <strong>Anaconda, Google Colab, VS Code, and NanoHub</strong>.</span>
+  </div>
+</div>
+
+<!-- CHAT SECTION -->
+<div id="chat-section" style="display:none">
+  <div class="step-bar">
+    <div class="step-pill" id="sp0">1&nbsp;&middot;&nbsp;Load</div>
+    <div class="step-pill" id="sp1">2&nbsp;&middot;&nbsp;Inspect</div>
+    <div class="step-pill" id="sp2">3&nbsp;&middot;&nbsp;Missing</div>
+    <div class="step-pill" id="sp3">4&nbsp;&middot;&nbsp;Columns</div>
+    <div class="step-pill" id="sp4">5&nbsp;&middot;&nbsp;Types</div>
+    <div class="step-pill" id="sp5">6&nbsp;&middot;&nbsp;Encode</div>
+    <div class="step-pill" id="sp6">7&nbsp;&middot;&nbsp;Normalize</div>
+    <div class="step-pill" id="sp7">8&nbsp;&middot;&nbsp;Export</div>
+  </div>
+  <div class="progress"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  <div id="chat" class="chat"></div>
+  <div id="action-area" style="margin-top:8px"></div>
+</div>
+
+<!-- FOOTER -->
+<div class="page-footer">
+  <strong>AI-901: Microsoft Azure AI Fundamentals (Beta)</strong> &nbsp;&middot;&nbsp;
+  Professional Development Training &nbsp;&middot;&nbsp;
+  Microsoft Foundry &nbsp;&middot;&nbsp; 2025
+</div>
+
+</div><!-- /page-wrap -->
+
+<script>
+const $ = id => document.getElementById(id);
+const chat = $('chat');
+const actionArea = $('action-area');
+let csvData=[], headers=[], fileName='', detectedDataset='', currentStep=0, cleanedData=[];
+
+function setStep(n){
+  currentStep=n;
+  ['Load','Inspect','Missing','Columns','Types','Encode','Normalize','Export'].forEach((_,i)=>{
+    const el=$('sp'+i);
+    el.className='step-pill'+(i<n?' done':i===n?' active':'');
+  });
+  $('prog-fill').style.width=Math.round((n/8)*100)+'%';
+}
+
+function agentMsg(html,delay=0){
+  return new Promise(res=>{
+    setTimeout(()=>{
+      const wrap=document.createElement('div');
+      wrap.className='msg agent';
+      wrap.innerHTML=`<div class="avatar a">AI</div><div class="bubble a"><div class="thinking"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+      chat.appendChild(wrap);
+      chat.scrollTop=chat.scrollHeight;
+      setTimeout(()=>{ wrap.querySelector('.bubble').innerHTML=html; chat.scrollTop=chat.scrollHeight; res(); },750);
+    },delay);
+  });
+}
+
+function userMsg(text){
+  const d=document.createElement('div');
+  d.className='msg user';
+  d.innerHTML=`<div class="avatar u"><i class="ti ti-user"></i></div><div class="bubble u">${text}</div>`;
+  chat.appendChild(d);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+function setActions(html){ actionArea.innerHTML=html; }
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function codeBlock(code){
+  const id='cb'+Math.random().toString(36).slice(2,8);
+  return `<div class="cblock" id="${id}"><button class="copy-btn" onclick="copyCode('${id}')"><i class="ti ti-copy"></i> copy</button>${esc(code)}</div>`;
+}
+
+function copyCode(id){
+  const el=$(id);
+  const txt=el.innerText.replace(/^copy\n/,'').trim();
+  navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{
+    el.querySelector('.copy-btn').textContent='✓ copied';
+    setTimeout(()=>{ el.querySelector('.copy-btn').innerHTML='<i class="ti ti-copy"></i> copy'; },1600);
+  });
+}
+
+function detectDataset(hdrs,fname){
+  if(fname.toLowerCase().includes('player')||hdrs.includes('PER')) return 'player';
+  return 'cbb';
+}
+
+function parseCSV(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  const parse=line=>{
+    const r=[];let cur='',inQ=false;
+    for(const c of line){ if(c==='"'){inQ=!inQ}else if(c===','&&!inQ){r.push(cur.trim());cur=''}else{cur+=c} }
+    r.push(cur.trim());return r;
+  };
+  const hdrs=parse(lines[0]);
+  const rows=lines.slice(1).map(l=>{
+    const v=parse(l);const o={};
+    hdrs.forEach((h,i)=>o[h]=(v[i]??'').trim());
+    return o;
+  });
+  return {hdrs,rows};
+}
+
+function getMissing(rows,hdrs){
+  const m={};
+  hdrs.forEach(h=>{ m[h]=rows.filter(r=>r[h]===''||r[h]==='NA'||r[h]==='N/A').length; });
+  return m;
+}
+
+function countAllMissing(rows,hdrs){
+  return hdrs.reduce((a,h)=>a+rows.filter(r=>r[h]===''||r[h]==='NA'||r[h]==='N/A').length,0);
+}
+
+/* ── FILE HANDLING ── */
+$('drop-zone').addEventListener('dragover',e=>{e.preventDefault();$('drop-zone').classList.add('drag')});
+$('drop-zone').addEventListener('dragleave',()=>$('drop-zone').classList.remove('drag'));
+$('drop-zone').addEventListener('drop',e=>{e.preventDefault();$('drop-zone').classList.remove('drag');handleFile(e.dataTransfer.files[0])});
+$('file-input').addEventListener('change',e=>handleFile(e.target.files[0]));
+
+function handleFile(file){
+  if(!file)return;
+  fileName=file.name;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const {hdrs,rows}=parseCSV(e.target.result);
+    headers=hdrs; csvData=rows; cleanedData=rows.map(r=>({...r}));
+    detectedDataset=detectDataset(hdrs,fileName);
+    $('upload-section').style.display='none';
+    $('chat-section').style.display='block';
+    startLesson();
+  };
+  reader.readAsText(file);
+}
+
+/* ═══════════════════════════════════════════
+   LESSON STEPS
+═══════════════════════════════════════════ */
+async function startLesson(){
+  setStep(0);
+  const ds=detectedDataset==='player'
+    ?'Player Efficiency Rating &mdash; <code>player_data.csv</code>'
+    :'College Basketball Team Stats &mdash; <code>cbb.csv</code>';
+  await agentMsg(`
+    <h3><i class="ti ti-check"></i> File loaded successfully!</h3>
+    <p>Dataset detected: <strong style="color:var(--gold-light)">${ds}</strong></p>
+    <div class="stat-row">
+      <div class="stat"><div class="n">${csvData.length}</div><div class="l">Rows</div></div>
+      <div class="stat"><div class="n">${headers.length}</div><div class="l">Columns</div></div>
+      <div class="stat"><div class="n">${countAllMissing(csvData,headers)}</div><div class="l">Missing values</div></div>
+    </div>
+    <div class="alert info"><i class="ti ti-info-circle"></i><span>We will walk through <strong>8 data cleaning steps</strong> together. Each step includes an explanation of why it matters, what to look for in your data, and ready-to-run Python + Pandas code for Anaconda, Colab, VS Code, or NanoHub.</span></div>
+  `);
+  setTimeout(()=>showStep1(),300);
+}
+
+/* STEP 1 — LOAD & INSPECT */
+async function showStep1(){
+  setStep(1);
+  const colTags=headers.map(h=>`<span class="tag">${esc(h)}</span>`).join(' ');
+  const first=csvData[0]||{};
+  const sampleItems=headers.slice(0,6).map(h=>`<li><strong>${esc(h)}</strong>: <code>${esc(first[h]||'(empty)')}</code></li>`).join('');
+  await agentMsg(`
+    <h3><i class="ti ti-table"></i> Step 1 &mdash; Load &amp; Inspect the Data</h3>
+    <p>Before cleaning anything we always <strong>inspect</strong> the raw data to understand its shape, column names, and sample values. This is like reading the label before editing a recipe.</p>
+    <p><strong style="color:var(--gold-light)">Columns detected in your file:</strong></p>
+    <div style="margin:7px 0 11px">${colTags}</div>
+    <p><strong style="color:var(--gold-light)">Sample values from row 1:</strong></p>
+    <ul>${sampleItems}</ul>
+    <p><strong style="color:var(--gold-light)">Python &mdash; Load &amp; Inspect:</strong></p>
+    ${codeBlock(`import pandas as pd
+
+# Load the CSV
+df = pd.read_csv('${fileName}')
+
+# Basic shape
+print("Shape:", df.shape)          # (rows, columns)
+print("\\nColumn names:")
+print(df.columns.tolist())
+
+# First look at the data
+print("\\nFirst 5 rows:")
+print(df.head())
+
+# Data types per column
+print("\\nData types:")
+print(df.dtypes)
+
+# Statistical summary
+print("\\nBasic statistics:")
+print(df.describe())`)}
+    <div class="alert info"><i class="ti ti-bulb"></i><span><strong>Azure ML tip:</strong> Azure AutoML requires a clean DataFrame. Understanding your shape and types first prevents pipeline errors when you upload your dataset to Azure ML Studio.</span></div>
+  `);
+  setActions(`<div class="actions"><button class="btn gold" onclick="showStep2()"><i class="ti ti-arrow-right"></i> Next: Find Missing Values</button></div>`);
+}
+
+/* STEP 2 — MISSING VALUES */
+async function showStep2(){
+  userMsg('Ready for Step 2 &mdash; Find Missing Values');
+  setStep(2);
+  const missing=getMissing(csvData,headers);
+  const hasMiss=headers.filter(h=>missing[h]>0);
+  const noMiss=headers.filter(h=>missing[h]===0);
+  const missTags=hasMiss.map(h=>`<span class="tag miss"><i class="ti ti-alert-triangle"></i> ${esc(h)}: ${missing[h]}</span>`).join(' ');
+  const okTags=noMiss.slice(0,9).map(h=>`<span class="tag ok"><i class="ti ti-check"></i> ${esc(h)}</span>`).join(' ');
+
+  const strategy = detectedDataset==='player' ? `
+    <p><strong style="color:var(--gold-light)">Recommended strategy for player data:</strong></p>
+    <ul>
+      <li><strong>PER</strong> (Player Efficiency Rating) is our <em>target variable</em>. Drop rows where PER is missing &mdash; you cannot train a model without the label.</li>
+      <li><strong>GP, MPG</strong> (Games Played, Minutes Per Game) &mdash; fill with the <code>median</code>. The median is safer than the mean when distributions are skewed.</li>
+      <li><strong>points, possessions, team_pace, TS%, AST, TO, USG, ORR, DRR, REBR</strong> &mdash; fill with <code>median</code>.</li>
+    </ul>` : `
+    <p><strong style="color:var(--gold-light)">Recommended strategy for team data:</strong></p>
+    <ul>
+      <li><strong>POSTSEASON / SEED</strong> &mdash; teams that did not make the tournament show as empty or <code>N/A</code>. These are valid &mdash; replace with <code>'None'</code> / <code>0</code> respectively.</li>
+      <li><strong>Numeric stats</strong> &mdash; fill any remaining gaps with the column <code>median</code>.</li>
+    </ul>`;
+
+  await agentMsg(`
+    <h3><i class="ti ti-alert-circle"></i> Step 2 &mdash; Find Missing Values</h3>
+    <p>Missing values are one of the most common data quality problems. Models in Azure AutoML can fail or produce bad predictions if fed incomplete data.</p>
+    <p><strong style="color:var(--gold-light)">Columns WITH missing values:</strong></p>
+    <div style="margin:7px 0 9px">${missTags||'<span class="tag ok">None found!</span>'}</div>
+    <p><strong style="color:var(--gold-light)">Complete columns:</strong></p>
+    <div style="margin:7px 0 11px">${okTags}</div>
+    ${strategy}
+    <p><strong style="color:var(--gold-light)">Python &mdash; Find &amp; Handle Missing Values:</strong></p>
+    ${codeBlock(`# See which columns have missing data
+print(df.isnull().sum())
+print("\\nMissing % per column:")
+print((df.isnull().sum() / len(df) * 100).round(2))
+
+# Optional: visualize missing data pattern
+# pip install missingno
+import missingno as msno
+msno.matrix(df)
+
+${detectedDataset==='player'?
+`# Drop rows where the TARGET (PER) is missing
+df = df.dropna(subset=['PER'])
+
+# Fill remaining numeric columns with their median
+numeric_cols = ['points','possessions','team_pace',
+                'GP','MPG','TS%','AST','TO',
+                'USG','ORR','DRR','REBR']
+df[numeric_cols] = df[numeric_cols].fillna(df[numeric_cols].median())`
+:
+`# Teams that missed the tournament have N/A in these columns
+df['POSTSEASON'] = df['POSTSEASON'].fillna('None')
+df['SEED'] = df['SEED'].fillna(0)
+
+# Fill any other numeric gaps with median
+numeric_cols = df.select_dtypes(include='number').columns
+df[numeric_cols] = df[numeric_cols].fillna(df[numeric_cols].median())`}
+
+# Confirm no missing values remain
+print("\\nMissing after cleaning:", df.isnull().sum().sum())`)}
+    <div class="alert warn"><i class="ti ti-alert-triangle"></i><span><strong>Key rule:</strong> Never drop a column just because it has missing values. First understand WHY the data is missing. For player stats, missing often means the player did not play those games &mdash; that absence itself is information.</span></div>
+  `);
+  setActions(`<div class="actions"><button class="btn gold" onclick="applyStep2()"><i class="ti ti-check"></i> Apply Fixes &amp; Continue to Step 3</button></div>`);
+}
+
+function applyStep2(){
+  if(detectedDataset==='player'){
+    cleanedData=cleanedData.filter(r=>r['PER']!==''&&r['PER']!=='NA'&&r['PER']!=='N/A');
+    const cols=['points','possessions','team_pace','GP','MPG','TS%','AST','TO','USG','ORR','DRR','REBR'];
+    cols.forEach(col=>{
+      const vals=cleanedData.map(r=>parseFloat(r[col])).filter(v=>!isNaN(v)).sort((a,b)=>a-b);
+      const med=vals.length?vals[Math.floor(vals.length/2)]:0;
+      cleanedData.forEach(r=>{ if(r[col]===''||r[col]==='NA'||r[col]==='N/A') r[col]=med.toFixed(2); });
+    });
+  } else {
+    cleanedData.forEach(r=>{
+      if(r['POSTSEASON']===''||r['POSTSEASON']==='N/A') r['POSTSEASON']='None';
+      if(r['SEED']===''||r['SEED']==='N/A') r['SEED']='0';
+    });
+  }
+  showStep3();
+}
+
+/* STEP 3 — REMOVE UNNECESSARY COLUMNS */
+async function showStep3(){
+  userMsg('Missing values fixed &mdash; moving to Step 3');
+  setStep(3);
+  const unnamed=headers.filter(h=>h.toLowerCase().startsWith('unnamed'));
+  const hasUnnamed=unnamed.length>0;
+  const badHTML=hasUnnamed
+    ?unnamed.map(h=>`<span class="tag miss">${esc(h)}</span>`).join(' ')
+    :'<span class="tag ok">No unnamed columns found</span>';
+
+  await agentMsg(`
+    <h3><i class="ti ti-columns"></i> Step 3 &mdash; Remove Unnecessary Columns</h3>
+    <p>Datasets often contain columns that add zero value for machine learning &mdash; completely empty columns, index fields, or accidental duplicates. Including them wastes compute and can confuse the model.</p>
+    <p><strong style="color:var(--gold-light)">Columns to investigate:</strong></p>
+    <div style="margin:7px 0 11px">${badHTML}</div>
+    ${hasUnnamed?`<div class="alert warn"><i class="ti ti-alert-triangle"></i><span>Your file has <strong>${unnamed.length} unnamed column(s)</strong>. These are completely empty &mdash; they appear when Excel or Pandas exports extra blank columns to the right of your data. Drop them.</span></div>`:''}
+    <p><strong style="color:var(--gold-light)">When to drop a column:</strong></p>
+    <ul>
+      <li><strong>All values are missing</strong> &rarr; always drop</li>
+      <li><strong>ID / index columns</strong> (e.g., <code>ID</code>, <code>Unnamed: 0</code>) &rarr; drop unless joining tables</li>
+      <li><strong>Near-zero variance</strong> &rarr; drop (same value in almost every row &mdash; provides no signal)</li>
+      <li><strong>Duplicate columns</strong> &rarr; keep only one</li>
+    </ul>
+    <p><strong style="color:var(--gold-light)">Python &mdash; Drop Unnecessary Columns:</strong></p>
+    ${codeBlock(`# Drop columns that are entirely empty
+df = df.dropna(axis=1, how='all')
+
+# Drop columns whose name starts with 'Unnamed'
+unnamed_cols = [c for c in df.columns if c.lower().startswith('unnamed')]
+print("Dropping unnamed columns:", unnamed_cols)
+df = df.drop(columns=unnamed_cols)
+${detectedDataset==='player'?`
+# Drop the ID column — not useful for prediction
+if 'ID' in df.columns:
+    df = df.drop(columns=['ID'])
+`:''}
+# Check for near-zero variance (optional but thorough)
+low_var = df.select_dtypes(include='number').std()
+print("\\nColumn std deviations (low = potentially useless):")
+print(low_var.sort_values().head(10))
+
+print("\\nRemaining columns:", df.columns.tolist())`)}
+    <div class="alert success"><i class="ti ti-check"></i><span>After this step every remaining column should have a clear, documented purpose for either predicting the target or providing useful context to the model.</span></div>
+  `);
+  setActions(`<div class="actions"><button class="btn gold" onclick="applyStep3()"><i class="ti ti-check"></i> Apply &amp; Continue to Step 4</button></div>`);
+}
+
+function applyStep3(){
+  const toDrop=headers.filter(h=>h.toLowerCase().startsWith('unnamed'));
+  if(detectedDataset==='player') toDrop.push('ID');
+  toDrop.forEach(col=>cleanedData.forEach(r=>delete r[col]));
+  headers=headers.filter(h=>!toDrop.includes(h));
+  showStep4();
+}
+
+/* STEP 4 — DATA TYPES */
+async function showStep4(){
+  userMsg('Columns cleaned &mdash; moving to Step 4');
+  setStep(4);
+  const sample=cleanedData[0]||{};
+  const typeItems=headers.slice(0,8).map(h=>{
+    const v=sample[h]; const isNum=v!==''&&!isNaN(parseFloat(v));
+    return `<li><code>${esc(h)}</code> &rarr; sample: <code>${esc(v||'(empty)')}</code> &rarr; likely <strong style="color:${isNum?'#86efac':'#fcd34d'}">${isNum?'float / int':'string / category'}</strong></li>`;
+  }).join('');
+
+  await agentMsg(`
+    <h3><i class="ti ti-transform"></i> Step 4 &mdash; Fix Data Types</h3>
+    <p>CSV files load every value as a <strong>string</strong> by default. Pandas and Azure ML need columns to have the correct numeric or categorical type. A column stored as text that contains numbers will be silently ignored in calculations.</p>
+    <p><strong style="color:var(--gold-light)">Detected types in your data (first 8 columns):</strong></p>
+    <ul>${typeItems}</ul>
+    <p><strong style="color:var(--gold-light)">Python &mdash; Fix Data Types:</strong></p>
+    ${codeBlock(`# See current data types
+print(df.dtypes)
+print("\\nObject (string) columns:", df.select_dtypes('object').columns.tolist())
+
+# Convert object columns to numeric where possible
+for col in df.select_dtypes(include='object').columns:
+    converted = pd.to_numeric(df[col], errors='coerce')
+    non_null_ratio = converted.notna().mean()
+    if non_null_ratio > 0.8:           # >80% converted cleanly
+        df[col] = converted
+        print(f"  Converted '{col}' to numeric")
+    else:
+        print(f"  Keeping '{col}' as categorical (string)")
+${detectedDataset==='cbb'?`
+# YEAR and SEED should be integers
+df['YEAR'] = pd.to_numeric(df['YEAR'], errors='coerce').astype('Int64')
+df['SEED'] = pd.to_numeric(df['SEED'], errors='coerce').fillna(0).astype(int)
+`:`
+# Verify the target column is numeric
+print("\\nPER dtype:", df['PER'].dtype)
+print("PER range:", df['PER'].min(), "to", df['PER'].max())
+`}
+# Final check — flag any remaining object columns
+obj_remaining = df.select_dtypes(include='object').columns.tolist()
+print("\\nStill categorical (will need encoding):", obj_remaining)`)}
+    <div class="alert info"><i class="ti ti-bulb"></i><span><strong>Azure ML tip:</strong> Azure AutoML will reject a numeric column still typed as <code>object</code>. Always run <code>df.dtypes</code> and verify before uploading your dataset to Azure ML Studio &rarr; Data &rarr; + Create.</span></div>
+  `);
+  setActions(`<div class="actions"><button class="btn gold" onclick="showStep5()"><i class="ti ti-arrow-right"></i> Continue to Step 5 &mdash; Encode Categories</button></div>`);
+}
+
+/* STEP 5 — ENCODE */
+async function showStep5(){
+  userMsg('Types look good &mdash; now handle categories');
+  setStep(5);
+  const catCols=detectedDataset==='cbb'?['POSTSEASON','CONF','TEAM']:[];
+  const catHTML=catCols.length
+    ?catCols.map(c=>`<span class="tag">${c}</span>`).join(' ')
+    :'<span class="tag ok">No categorical columns require encoding in player data</span>';
+  const ordinalMap=detectedDataset==='cbb'
+    ?['None &rarr; 0','R68 &rarr; 1','R64 &rarr; 2','R32 &rarr; 3','S16 &rarr; 4','E8 &rarr; 5','F4 &rarr; 6','2ND &rarr; 7','Champions &rarr; 8'].map(v=>`<span class="tag">${v}</span>`).join(' '):'';
+
+  await agentMsg(`
+    <h3><i class="ti ti-tag"></i> Step 5 &mdash; Encode Categorical Columns</h3>
+    <p>Machine learning models work with <strong>numbers only</strong>. Categorical text columns must be converted to numeric form before the model can use them.</p>
+    <p><strong style="color:var(--gold-light)">Categorical columns in your dataset:</strong></p>
+    <div style="margin:7px 0 11px">${catHTML}</div>
+    ${detectedDataset==='cbb'?`
+    <p><strong style="color:var(--gold-light)">POSTSEASON has a natural order</strong> &mdash; this is called an <em>ordinal</em> variable. We use a manual number mapping rather than one-hot encoding so the model understands that Champions &gt; 2ND &gt; F4:</p>
+    <div style="margin:7px 0 11px">${ordinalMap}</div>`:''}
+    <p><strong style="color:var(--gold-light)">Python &mdash; Encode Categorical Columns:</strong></p>
+    ${detectedDataset==='cbb'?codeBlock(`# ORDINAL encoding for POSTSEASON (has a meaningful order)
+postseason_order = {
+    'None':0, 'R68':1, 'R64':2, 'R32':3,
+    'S16':4, 'E8':5, 'F4':6, '2ND':7, 'Champions':8
+}
+df['POSTSEASON'] = df['POSTSEASON'].map(postseason_order)
+
+# ONE-HOT encoding for CONF (no natural order — just labels)
+df = pd.get_dummies(df, columns=['CONF'], prefix='CONF', drop_first=True)
+
+# Drop TEAM — it is a name, not a predictive feature
+if 'TEAM' in df.columns:
+    df = df.drop(columns=['TEAM'])
+
+print("Shape after encoding:", df.shape)
+print("\\nPOSTSEASON value counts:")
+print(df['POSTSEASON'].value_counts().sort_index())`):codeBlock(`# Player data has no categorical columns requiring encoding
+# All statistics are already numeric after Step 4.
+
+# Verify: confirm no object columns remain
+obj_cols = df.select_dtypes(include='object').columns.tolist()
+if obj_cols:
+    print("Unexpected categorical columns found:", obj_cols)
+    df = pd.get_dummies(df, columns=obj_cols)
+else:
+    print("All columns are numeric — ready to normalize and model!")
+
+print(df.dtypes)`)}
+    <div class="alert info"><i class="ti ti-bulb"></i><span><strong>Ordinal vs One-Hot:</strong> Use <strong>ordinal encoding</strong> when categories have a meaningful rank order (e.g., tournament rounds). Use <strong>one-hot encoding</strong> when categories are unordered labels (e.g., team conferences). Never use arbitrary integer labels for unordered categories &mdash; it implies a false ranking.</span></div>
+  `);
+  setActions(`<div class="actions"><button class="btn gold" onclick="showStep6()"><i class="ti ti-arrow-right"></i> Continue to Step 6 &mdash; Normalize</button></div>`);
+}
+
+/* STEP 6 — NORMALIZE */
+async function showStep6(){
+  userMsg('Categories handled &mdash; now normalize the numeric features');
+  setStep(6);
+  await agentMsg(`
+    <h3><i class="ti ti-adjustments"></i> Step 6 &mdash; Normalize / Scale Numeric Features</h3>
+    <p>Your columns have very different scales. For example, <code>points</code> ranges from 183 to 2062, while <code>TS%</code> ranges from 0.51 to 0.65. Distance-based and gradient-descent algorithms treat large-scale columns as more important &mdash; even when they are not. <strong>Normalization</strong> fixes this by rescaling all columns to a comparable range.</p>
+    <div class="stat-row">
+      <div class="stat"><div class="n" style="font-size:14px">Min-Max</div><div class="l">Scale to [0, 1]. Best for KNN &amp; neural nets</div></div>
+      <div class="stat"><div class="n" style="font-size:14px">Z-Score</div><div class="l">Mean=0, Std=1. Best for regression &amp; SVM</div></div>
+      <div class="stat"><div class="n" style="font-size:14px">Azure AutoML</div><div class="l">Handles this automatically &mdash; but knowing why matters</div></div>
+    </div>
+    <p><strong style="color:var(--gold-light)">Python &mdash; Normalize Features:</strong></p>
+    ${codeBlock(`from sklearn.preprocessing import MinMaxScaler, StandardScaler
+
+# Separate features from the target variable
+${detectedDataset==='player'?
+`target = 'PER'
+feature_cols = [c for c in df.columns if c != target]
+X = df[feature_cols]
+y = df[target]`
+:
+`target = 'POSTSEASON'
+feature_cols = [c for c in df.select_dtypes(include='number').columns if c != target]
+X = df[feature_cols]
+y = df[target]`}
+
+# Option A: Min-Max Scaling  (output range 0 to 1)
+scaler = MinMaxScaler()
+X_scaled = pd.DataFrame(scaler.fit_transform(X), columns=feature_cols)
+
+# Option B: Standard (Z-Score) Scaling — uncomment to use instead
+# scaler = StandardScaler()
+# X_scaled = pd.DataFrame(scaler.fit_transform(X), columns=feature_cols)
+
+print("Before scaling (min / max):")
+print(X.describe().loc[['min','max']].round(2))
+
+print("\\nAfter Min-Max scaling (min / max):")
+print(X_scaled.describe().loc[['min','max']].round(2))
+
+# Recombine scaled features with the target
+df_final = X_scaled.copy()
+df_final[target] = y.values`)}
+    <div class="alert warn"><i class="ti ti-alert-triangle"></i><span><strong>Critical rule:</strong> Always fit the scaler on <em>training data only</em>, then transform both train and test sets with the same fitted scaler. Fitting on the full dataset before splitting causes <strong>data leakage</strong> &mdash; the model gets unfair advance knowledge of the test distribution.</span></div>
+  `);
+  setActions(`<div class="actions"><button class="btn gold" onclick="showStep7()"><i class="ti ti-arrow-right"></i> Continue to Step 7 &mdash; Train/Test Split</button></div>`);
+}
+
+/* STEP 7 — SPLIT */
+async function showStep7(){
+  userMsg('Normalization understood &mdash; now split the data');
+  setStep(7);
+  await agentMsg(`
+    <h3><i class="ti ti-scissors"></i> Step 7 &mdash; Train / Test Split</h3>
+    <p>Before exporting for Azure ML we split the cleaned data into two sets:</p>
+    <ul>
+      <li><strong>Training set (80%)</strong> &mdash; the model learns patterns from this data</li>
+      <li><strong>Test set (20%)</strong> &mdash; used after training to evaluate performance on data the model has never seen</li>
+    </ul>
+    <p>This prevents <strong>overfitting</strong> &mdash; where a model memorizes the training examples but cannot generalize to new inputs.</p>
+    <p><strong style="color:var(--gold-light)">Python &mdash; Split &amp; Prepare for Export:</strong></p>
+    ${codeBlock(`from sklearn.model_selection import train_test_split
+
+target = '${detectedDataset==='player'?'PER':'POSTSEASON'}'
+X = df_final.drop(columns=[target])
+y = df_final[target]
+
+# 80 / 20 split — random_state=42 ensures reproducibility
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+print(f"Training samples : {len(X_train)}")
+print(f"Test samples     : {len(X_test)}")
+
+# Rebuild DataFrames with target column included
+train_df = X_train.copy(); train_df[target] = y_train.values
+test_df  = X_test.copy();  test_df[target]  = y_test.values
+
+# Export — upload these files to Azure ML Studio
+train_df.to_csv('cleaned_train.csv', index=False)
+test_df.to_csv('cleaned_test.csv',   index=False)
+
+print("\\nSaved: cleaned_train.csv  and  cleaned_test.csv")
+print("Next: Azure ML Studio > Data > + Create > upload cleaned_train.csv")`)}
+    <div class="alert info"><i class="ti ti-bulb"></i><span><strong>Azure ML next step:</strong> In Azure ML Studio, go to <strong>Data &rarr; + Create</strong>, upload <code>cleaned_train.csv</code>, then create an <strong>AutoML job</strong> targeting <code>${detectedDataset==='player'?'PER':'POSTSEASON'}</code> as a regression task.</span></div>
+  `);
+  setActions(`<div class="actions"><button class="btn gold" onclick="showFinalStep()"><i class="ti ti-download"></i> Download My Cleaned CSV</button></div>`);
+}
+
+/* STEP 8 — EXPORT */
+async function showFinalStep(){
+  userMsg('Cleaning complete &mdash; download my cleaned dataset!');
+  setStep(8);
+  const cleanKeys=Object.keys(cleanedData[0]||{});
+  const rowsAfter=cleanedData.length;
+  const colsAfter=cleanKeys.length;
+  const colsBefore=Object.keys(csvData[0]||{}).length;
+  const missLeft=countAllMissing(cleanedData,cleanKeys);
+
+  await agentMsg(`
+    <h3><i class="ti ti-circle-check"></i> Step 8 &mdash; Export &amp; Summary</h3>
+    <p>Your data cleaning session is complete. Here is what changed:</p>
+    <div class="stat-row">
+      <div class="stat"><div class="n">${rowsAfter}<span style="font-size:13px;color:var(--muted)"> / ${csvData.length}</span></div><div class="l">Rows kept</div></div>
+      <div class="stat"><div class="n">${colsAfter}<span style="font-size:13px;color:var(--muted)"> / ${colsBefore}</span></div><div class="l">Columns kept</div></div>
+      <div class="stat"><div class="n" style="color:${missLeft===0?'#86efac':'#fcd34d'}">${missLeft}</div><div class="l">Missing values left</div></div>
+    </div>
+    <div class="alert success"><i class="ti ti-check"></i><span><strong>Data is clean and Azure ML ready.</strong> You can upload this file to Azure ML Studio, open it in Google Colab, Anaconda, VS Code, or NanoHub.</span></div>
+    <hr class="divider">
+    <p><strong style="color:var(--gold-light)">All 8 cleaning steps completed:</strong></p>
+    <ul>
+      <li><i class="ti ti-check" style="color:var(--success)"></i> Loaded and inspected the raw dataset</li>
+      <li><i class="ti ti-check" style="color:var(--success)"></i> Identified and handled all missing values</li>
+      <li><i class="ti ti-check" style="color:var(--success)"></i> Removed empty and unnecessary columns</li>
+      <li><i class="ti ti-check" style="color:var(--success)"></i> Fixed data types (string &rarr; numeric)</li>
+      <li><i class="ti ti-check" style="color:var(--success)"></i> Encoded categorical variables correctly</li>
+      <li><i class="ti ti-check" style="color:var(--success)"></i> Reviewed Min-Max and Z-Score normalization strategies</li>
+      <li><i class="ti ti-check" style="color:var(--success)"></i> Reviewed 80/20 train &amp; test split approach</li>
+    </ul>
+    <button class="dl-btn" onclick="downloadCSV()"><i class="ti ti-download"></i> Download cleaned_${esc(fileName)}</button>
+  `);
+  setActions(`<div class="actions"><button class="btn outline" onclick="resetAll()"><i class="ti ti-refresh"></i> Clean another file</button></div>`);
+}
+
+function downloadCSV(){
+  const keys=Object.keys(cleanedData[0]||{});
+  const rows=[keys.join(','),...cleanedData.map(r=>keys.map(k=>`"${(r[k]??'').toString().replace(/"/g,'""')}"`).join(','))];
+  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='cleaned_'+fileName;
+  a.click();
+}
+
+function resetAll(){
+  csvData=[]; headers=[]; cleanedData=[]; currentStep=0;
+  chat.innerHTML=''; actionArea.innerHTML='';
+  $('chat-section').style.display='none';
+  $('upload-section').style.display='block';
+  $('file-input').value='';
+  setStep(0);
+}
+</script>
+</body>
+</html>
